@@ -638,6 +638,21 @@ class AssembledVLA(nn.Module, BaseVLA):
         if hasattr(self, 'action_expert'):
             self.action_expert = torch.compile(self.action_expert, dynamic=True)
 
+    # Hugging Face Trainer expects these two hooks on the model it wraps
+    # (`--grad_ckpt 1` / gradient_checkpointing=True).  The backbone LLMs are the
+    # only submodules that implement them, so forward the calls to them.
+    def gradient_checkpointing_enable(self, gradient_checkpointing_kwargs=None):
+        self.llm.gradient_checkpointing_enable(gradient_checkpointing_kwargs)
+        if hasattr(self, "action_expert"):
+            self.action_expert.gradient_checkpointing_enable(
+                gradient_checkpointing_kwargs
+            )
+
+    def gradient_checkpointing_disable(self):
+        self.llm.llm.gradient_checkpointing_disable()
+        if hasattr(self, "action_expert"):
+            self.action_expert.gradient_checkpointing_disable()
+
     # TODO: remove unused inputs
     # TODO: what should be the output type of this function?
     def generate(

@@ -26,6 +26,7 @@ ckpt/
 wandb/
 vla_data/
 storage/
+storage
 logs/
 *.log
 
