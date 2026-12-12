@@ -3,7 +3,7 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2505.03233-df2a2a.svg)](https://arxiv.org/pdf/2505.03233)
 [![Static Badge](https://img.shields.io/badge/Project-Page-a)](https://pku-epic.github.io/GraspVLA-web/)
 
-[**Model Server**](#model-server) | [**Train on SynGrasp-1B**](#Train-on-SynGrasp-1B) | [**Simulation Playground**](#simulation-playground) | [**Real World Control Interface**](#real-world-control-interface)
+[**Model Server**](#model-server) | [**Train on SynGrasp-1B**](#Train-on-SynGrasp-1B) | [**Simulation Playground**](#simulation-playground) | [**Real World Control Interface**](#real-world-control-interface) | [**Docs**](./docs/)
 
 We present a cost-effective pretraining paradigm for VLA models using only synthetic data, achieving direct sim-to-real transfer and strong zero-shot generalizability for robotic grasping. Key contributions include:
 
@@ -248,9 +248,16 @@ High-level overview of `vla_network` file-tree:
 + `dataset/` — LeRobot Franka loading, streaming, mixing, and dataset setup.
 + `model/` — Code for defining and loading the main model structure.
 + `preprocessor/` — Tools for preprocessing raw data into model-ready formats.
-+ `scripts/` — Training, serving, and offline server-test entrypoints.
++ `scripts/` — Training, serving, and offline server-test entrypoints, plus the
++  one-shot reproduction shell scripts (`setup_env.sh`, `prepare_assets.sh`,
++  `run_server.sh`, `run_offline_test.sh`, `run_train_smoke.sh`, ...).
++ `tools/` — Reproduction and analysis tools (`compare_with_reference.py`,
++  `visualize_inference.py`); their outputs go to `tools/out/`.
 + `type/` — Data type definitions used in our model.
 + `utils/` — Checkpoint, path, logging, tokenization, and LeRobot streaming helpers.
+
+Documentation (project overview, reproduction manual and report) lives in
+[`docs/`](./docs/).
 
 ## Simulation Playground
 We provide a simulation playground for GraspVLA here: [GraspVLA-playground](https://github.com/MiYanDoris/GraspVLA-playground). This repository includes both the evaluation code used for GraspVLA in the [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) benchmark and an enhanced playground environment built on top of it. The playground provides an easy-to-use interface to evaluate GraspVLA across diverse objects, layouts, and environments.

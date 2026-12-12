@@ -12,7 +12,7 @@
 # continues where it stopped.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 STORAGE="${VLA_STORAGE_PATH:-$ROOT/storage}"
 HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
 

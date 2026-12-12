@@ -2,14 +2,15 @@
 """Render the GraspVLA inference results as figures.
 
 Reads the recorded request/response pair (visualization/trial-20250507120350_data.npy)
-and the model's predictions already captured in repro/out/reference_report.json, then
-draws:
+and the model's predictions already captured in vla_network/tools/out/reference_report.json,
+then draws:
 
-  * repro/out/inference_visualization.png  — predicted vs recorded bbox on both cameras,
-                                             plus the predicted grasp pose.
-  * repro/out/action_trajectory.png        — the 12 executed steps (delta actions) as a path.
+  * vla_network/tools/out/inference_visualization.png  — predicted vs recorded bbox on
+                                             both cameras, plus the predicted grasp pose.
+  * vla_network/tools/out/action_trajectory.png        — the 12 executed steps (delta
+                                             actions) as a path.
 
-Run:  uv run --no-sync python repro/visualize_inference.py
+Run:  uv run --no-sync python -m vla_network.tools.visualize_inference
 """
 import io
 import json
@@ -22,10 +23,10 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch
 import matplotlib.font_manager as fm
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 TRIAL = ROOT / "visualization" / "trial-20250507120350_data.npy"
-REPORT = ROOT / "repro" / "out" / "reference_report.json"
-OUT = ROOT / "repro" / "out"
+REPORT = ROOT / "vla_network" / "tools" / "out" / "reference_report.json"
+OUT = ROOT / "vla_network" / "tools" / "out"
 
 
 def _font(size: int):

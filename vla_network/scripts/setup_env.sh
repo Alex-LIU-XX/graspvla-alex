@@ -2,7 +2,7 @@
 # Create the locked Python environment described by uv.lock (python 3.12, torch
 # 2.7.1+cu126, transformers 4.57.0, lerobot 0.4.2) and install flash-attn.
 #
-# Notes on this host (see repro/README.md for the full story):
+# Notes on this host (see docs/reproduction/README.md for the full story):
 #   * the default PyPI mirror configured in pyproject.toml rejects concurrent
 #     downloads with 403, so we pass a different index explicitly;
 #   * the pinned flash-attn wheel is hosted on github.com, whose release assets are
@@ -10,7 +10,7 @@
 #     separately (`--no-deps`, it only matters for attn_implementation=flash_attention_2).
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 STORAGE="${VLA_STORAGE_PATH:-$ROOT/storage}"
 INDEX="${UV_INDEX:-https://mirrors.aliyun.com/pypi/simple/}"
 WHEEL_NAME="flash_attn-2.8.0.post2+cu12torch2.7cxx11abiFALSE-cp312-cp312-linux_x86_64.whl"

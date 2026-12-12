@@ -6,7 +6,7 @@
 #   $VLA_STORAGE_PATH/data/SynGrasp-1B-mini/<shard-uuid>/{data,meta,videos}/...
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 STORAGE="${VLA_STORAGE_PATH:-$ROOT/storage}"
 HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
 DEST="$STORAGE/data/SynGrasp-1B-mini"

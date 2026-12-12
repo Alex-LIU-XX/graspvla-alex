@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Single-GPU training smoke test of the released framework.
 #
-#   ./repro/prepare_mini_dataset.sh                     # 2 shards of SynGrasp-1B
-#   ./repro/run_train_smoke.sh                          # from scratch, 10 steps
-#   CKPT=1 ./repro/run_train_smoke.sh                   # continue from the release
+#   ./vla_network/scripts/prepare_mini_dataset.sh       # 2 shards of SynGrasp-1B
+#   ./vla_network/scripts/run_train_smoke.sh            # from scratch, 10 steps
+#   CKPT=1 ./vla_network/scripts/run_train_smoke.sh     # continue from the release
 #
 # The flags mirror the README example (which targets 8 GPUs) with the batch size,
 # step count and scale that fit one 24-46 GB GPU: device_bs=2, global_bs=2,
 # num_workers=0, 10 optimizer steps, FSDP disabled.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 STORAGE="${VLA_STORAGE_PATH:-$ROOT/storage}"
 export VLA_STORAGE_PATH="$STORAGE"
 export HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
@@ -29,7 +29,7 @@ if [[ "${CKPT:-0}" == "1" ]]; then
   EXP_NAME="${EXP_NAME:-debug_ft}"
 fi
 
-[[ -d "$DATA" ]] || { echo "mini dataset missing: $DATA (run repro/prepare_mini_dataset.sh)" >&2; exit 1; }
+[[ -d "$DATA" ]] || { echo "mini dataset missing: $DATA (run vla_network/scripts/prepare_mini_dataset.sh)" >&2; exit 1; }
 
 cd "$ROOT"
 uv run --no-sync torchrun --nnodes 1 --nproc-per-node 1 --master-port 9265 \

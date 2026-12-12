@@ -1,5 +1,9 @@
 # GraspVLA 复现报告
 
+> 📁 本文档已归档到 `docs/reproduction/`；正文所有 `./vla_network/scripts/...` 命令默认
+> 从仓库根目录 `GraspVLA/` 执行。复现脚本与分析工具分别位于
+> `vla_network/scripts/` 与 `vla_network/tools/`。
+
 | 项目 | 内容 |
 | --- | --- |
 | 仓库 | [PKU-EPIC/GraspVLA](https://github.com/PKU-EPIC/GraspVLA)（`main` @ `6acd035`） |
@@ -56,7 +60,7 @@
 ## 3. 环境
 
 ```bash
-./repro/setup_env.sh        # uv sync --locked + flash-attn
+./vla_network/scripts/setup_env.sh        # uv sync --locked + flash-attn
 ```
 
 锁定版本（`uv.lock`）实测可用：
@@ -146,7 +150,7 @@
 ### 5.1 启动与延迟
 
 ```bash
-PORT=6666 ./repro/run_server.sh            # 或按 README 直接 uv run ... serve.py
+PORT=6666 ./vla_network/scripts/run_server.sh            # 或按 README 直接 uv run ... serve.py
 ```
 
 日志时间线（无 `--compile`）：
@@ -183,8 +187,8 @@ COT 部分（bbox、goal）由 argmax 解码，重复请求 bbox 抖动 **0.0 px
 ## 6. 与官方录制结果的数值比对
 
 ```bash
-PORT=6666 ./repro/run_offline_test.sh
-# -> repro/out/{offline_comparison.png, reference_bbox_compare.png, reference_report.json}
+PORT=6666 ./vla_network/scripts/run_offline_test.sh
+# -> vla_network/tools/out/{offline_comparison.png, reference_bbox_compare.png, reference_report.json}
 ```
 
 ### 6.1 bbox（COT 视觉定位）
@@ -195,7 +199,7 @@ PORT=6666 ./repro/run_offline_test.sh
 | front（模型 key `right`） | 145.38, 136.60, 177.00, 157.68 | 145.38, 138.35, 174.37, 157.68 | **0.840** | 2.64 px |
 
 16 个坐标中 **12 个逐位相同**，其余各差 1–3 个量化格（256 bin，在 224 px 空间里 1 格 ≈ 0.88 px）。
-两路相机都把「笔」框住（见 `repro/out/reference_bbox_compare.png`）。
+两路相机都把「笔」框住（见 `vla_network/tools/out/reference_bbox_compare.png`）。
 
 ### 6.2 比对时发现的两个「坑」（不是模型问题）
 
@@ -233,9 +237,9 @@ goal 在 bbox + proprio 之后自回归生成，而 bbox 已基本对齐、propr
 ## 7. 训练复现
 
 ```bash
-./repro/prepare_mini_dataset.sh              # 2 个真 shard（1.5 GB）
-STEPS=10 ./repro/run_train_smoke.sh          # 从零
-CKPT=1 STEPS=10 ./repro/run_train_smoke.sh   # 从发布权重继续
+./vla_network/scripts/prepare_mini_dataset.sh              # 2 个真 shard（1.5 GB）
+STEPS=10 ./vla_network/scripts/run_train_smoke.sh          # 从零
+CKPT=1 STEPS=10 ./vla_network/scripts/run_train_smoke.sh   # 从发布权重继续
 ```
 
 单卡配置：`device_bs=2 / global_bs=2 / num_workers=0 / --fsdp ""`，其余超参与 README 的
@@ -285,7 +289,7 @@ AttributeError: 'AssembledVLA' object has no attribute 'gradient_checkpointing_e
 | `unrecognized arguments: --eval_each` | README 训练示例里的 `--eval_each` 并不是 `train_vla.py` 的 CLI 参数（只存在于 config） |
 | 小步数训练也会写 ~15 GB 磁盘 | transformers 在训练结束时仍会保存一次 checkpoint（`model.safetensors` 6.3 GB + `optimizer.pt` 8.9 GB），即使 `--save_step` 远大于 `--max_steps` |
 | `pred=flow_matching` 无法服务 | `predict()` / serve 中为 `NotImplementedError`（README 已注明） |
-| bbox 顺序 / 坐标空间 | 见 6.2；本次在 `repro/compare_with_reference.py` 内做自适应，不修改仓库行为 |
+| bbox 顺序 / 坐标空间 | 见 6.2；本次在 `vla_network/tools/compare_with_reference.py` 内做自适应，不修改仓库行为 |
 
 ---
 
@@ -310,23 +314,23 @@ AttributeError: 'AssembledVLA' object has no attribute 'gradient_checkpointing_e
 ## 附录 A：一键复现
 
 ```bash
-./repro/setup_env.sh                  # 环境（python3.12 + uv.lock + flash-attn）
-./repro/prepare_assets.sh             # 12.6 GB ckpt + InternLM2-1.8B
-PORT=6666 ./repro/run_server.sh &     # 等日志出现 "start serving"
-PORT=6666 ./repro/run_offline_test.sh # offline_test + 与官方录制逐项比对
-./repro/prepare_mini_dataset.sh       # 2 个 SynGrasp-1B shard
-./repro/run_train_smoke.sh            # 单卡 10 步训练
+./vla_network/scripts/setup_env.sh                  # 环境（python3.12 + uv.lock + flash-attn）
+./vla_network/scripts/prepare_assets.sh             # 12.6 GB ckpt + InternLM2-1.8B
+PORT=6666 ./vla_network/scripts/run_server.sh &     # 等日志出现 "start serving"
+PORT=6666 ./vla_network/scripts/run_offline_test.sh # offline_test + 与官方录制逐项比对
+./vla_network/scripts/prepare_mini_dataset.sh       # 2 个 SynGrasp-1B shard
+./vla_network/scripts/run_train_smoke.sh            # 单卡 10 步训练
 ```
 
 ## 附录 B：证据文件
 
 | 文件 | 内容 |
 | --- | --- |
-| `repro/out/reference_report.json` | 延迟、bbox 逐相机 IoU/误差、goal 对比、动作步数 |
-| `repro/out/reference_bbox_compare.png` | 缩放与顺序修正后的框对比（绿=本次，红=官方录制） |
-| `repro/out/offline_comparison.png` | `offline_test.py` 原版输出（保留原始行为作为对照） |
-| `repro/out/offline_mock.png` | mock 请求（白色圆）的结果 |
-| `repro/README.md` | 操作手册：安装、下载、运行、排查 |
+| `vla_network/tools/out/reference_report.json` | 延迟、bbox 逐相机 IoU/误差、goal 对比、动作步数 |
+| `vla_network/tools/out/reference_bbox_compare.png` | 缩放与顺序修正后的框对比（绿=本次，红=官方录制） |
+| `vla_network/tools/out/offline_comparison.png` | `offline_test.py` 原版输出（保留原始行为作为对照） |
+| `vla_network/tools/out/offline_mock.png` | mock 请求（白色圆）的结果 |
+| [`README.md`](./README.md) | 操作手册：安装、下载、运行、排查 |
 
 ## 附录 C：环境快照
 

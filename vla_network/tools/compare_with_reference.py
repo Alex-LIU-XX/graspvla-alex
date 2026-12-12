@@ -8,10 +8,10 @@ recording.
 
 Run it while the server is up:
 
-    uv run --no-sync python -m repro.compare_with_reference \
+    uv run --no-sync python -m vla_network.tools.compare_with_reference \
         --port 6666 \
         --input visualization/trial-20250507120350_data.npy \
-        --out repro/out
+        --out vla_network/tools/out
 """
 
 from __future__ import annotations
@@ -89,7 +89,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=6666)
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--input", default="visualization/trial-20250507120350_data.npy")
-    parser.add_argument("--out", default="repro/out")
+    parser.add_argument("--out", default="vla_network/tools/out")
     parser.add_argument("--repeat", type=int, default=3, help="number of timed requests")
     args = parser.parse_args()
 

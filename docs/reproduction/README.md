@@ -1,10 +1,17 @@
 # GraspVLA 复现记录
 
-本目录是这次复现过程中新增的全部内容：环境/资源准备脚本、端到端验证脚本、与仓库自带
-录制响应的逐项比对工具，以及操作手册（本文件）。
+本文件是这次复现过程的**操作手册**，已归档到 `docs/reproduction/`；对应的复现脚本与
+分析工具也已收拢进 `vla_network` 包，按职责分成两处：
+
+* `vla_network/scripts/*.sh` — 环境 / 资源 / 数据准备，起服务、跑验证、训练冒烟等**一键脚本**；
+* `vla_network/tools/*.py` — 延迟测量、与录制响应的逐项比对、出图等**分析工具**，产物写在
+  `vla_network/tools/out/`。
 
 > 正式的复现报告（结论、指标、分析、问题清单）见
 > [`REPRODUCTION_REPORT.md`](./REPRODUCTION_REPORT.md)。
+>
+> 📁 说明：下文所有 `./vla_network/scripts/...` 命令默认从仓库根目录 `GraspVLA/` 执行；
+> 正文中以 `vla_network/...` 描述的文件路径也均为仓库根目录相对路径。
 
 仓库原有代码只改动了一处（见 [第 7 节](#7-仓库代码改动)）。
 
@@ -55,7 +62,7 @@ text prompt ──► [bbox token ×8] ──► proprio token ──► [goal t
 ## 2. 环境
 
 ```bash
-./repro/setup_env.sh          # python 3.12 + uv sync --locked + flash-attn
+./vla_network/scripts/setup_env.sh          # python 3.12 + uv sync --locked + flash-attn
 ```
 
 实际软件栈（`uv.lock` 锁定）：`torch 2.7.1+cu126`、`transformers 4.57.0`、`lerobot 0.4.2`、
@@ -83,7 +90,7 @@ text prompt ──► [bbox token ×8] ──► proprio token ──► [goal t
 ## 3. 资源准备
 
 ```bash
-./repro/prepare_assets.sh      # 12.6 GB checkpoint + 3.8 GB InternLM backbone
+./vla_network/scripts/prepare_assets.sh      # 12.6 GB checkpoint + 3.8 GB InternLM backbone
 ```
 
 `VLAAgent` 约定实验目录结构（`utils/path.py`）。本次把体积大的权重/数据放在
@@ -119,7 +126,7 @@ checkpoint 的 1043 个张量按前缀分布：`backbone_2d` 685、`action_exper
 ## 4. 推理复现：Model Server
 
 ```bash
-./repro/run_server.sh                       # 默认 6666 端口
+./vla_network/scripts/run_server.sh                       # 默认 6666 端口
 # 或按 README：
 uv run --no-sync python -u -m vla_network.scripts.serve \
   --port 6666 --path storage/ckpt/exp/graspvla/checkpoint-0/model.safetensors --batch-size 1
@@ -157,8 +164,8 @@ goal 曾出现 1 个 bin 的差异（0.7986 对 0.7747，属于 argmax 临界处
 （任务 `pick up pen`，2025-05-07）。复现脚本：
 
 ```bash
-PORT=6666 ./repro/run_offline_test.sh
-# 产出 repro/out/{offline_comparison.png, reference_report.json, reference_bbox_compare.png}
+PORT=6666 ./vla_network/scripts/run_offline_test.sh
+# 产出 vla_network/tools/out/{offline_comparison.png, reference_report.json, reference_bbox_compare.png}
 ```
 
 ### 5.1 bbox：坐标级一致，但**列表顺序相反**
@@ -176,7 +183,7 @@ PORT=6666 ./repro/run_offline_test.sh
 `[front, side]` 配对才得到的 IoU；若直接按同下标比，两个 IoU 都是 **0.0**（侧视的框到正视里
 落到了完全不同的物体上，两者无交集）。
 `scripts/offline_test.py::visualize_response` 假设的是 `[side, front]` 顺序，于是它画
-录制响应那半边时会把 side 的框画到 front 图上——`repro/out/offline_comparison.png` 左半边
+录制响应那半边时会把 side 的框画到 front 图上——`vla_network/tools/out/offline_comparison.png` 左半边
 那两个框（红球、手机）就是这么来的，**不是模型错，是旧协议与新代码的顺序不一致**。
 
 ### 5.2 坐标空间：bbox 在 224 空间，不在请求图 256 空间
@@ -184,7 +191,7 @@ PORT=6666 ./repro/run_offline_test.sh
 `predict()` 里 bbox 用 `sample.images[key][-1].width` 反算，而那是 preprocessor resize 后的
 **224**（`config.model.image_size`）。请求图是 **256**，所以画图时要有 256/224 = 1.143 的缩放；
 `offline_test.py` 没做这一步，画出来的框会整体偏左上（坐标越小偏得越少，最大差 ~32 px）。
-本目录的 `compare_with_reference.py` 做了缩放（`repro/out/reference_bbox_compare.png`
+`vla_network/tools/compare_with_reference.py` 做了缩放（`vla_network/tools/out/reference_bbox_compare.png`
 的左右两图框都正好套在笔上）。
 
 ### 5.3 goal（抓取位姿）与动作
@@ -215,7 +222,7 @@ goal/bbox 输出完全一致）。
 
 * 视觉定位（COT 的 bbox）**逐坐标级复现**：12/16 完全一致，最大偏差 ≤ 2.6 px（224 空间，≈1.2%）；
 * 位姿/动作的差异可以用「录制早于发布版本 + 旧 dt 配置 + 去噪初值随机」解释，模型行为正常；
-* 仓库自带的比对工具在**顺序**和**坐标缩放**两处会误导人，本次在 `repro/compare_with_reference.py`
+* 仓库自带的比对工具在**顺序**和**坐标缩放**两处会误导人，本次在 `vla_network/tools/compare_with_reference.py`
   里做了自适应（自动判定两种顺序取最优）和缩放。
 
 ---
@@ -223,9 +230,9 @@ goal/bbox 输出完全一致）。
 ## 6. 训练复现（单卡冒烟）
 
 ```bash
-./repro/prepare_mini_dataset.sh     # 2 个 shard，~1.5 GB（全量 4.9 TB / 1256 shard）
-./repro/run_train_smoke.sh          # 从零初始化，10 步
-CKPT=1 ./repro/run_train_smoke.sh   # 从发布权重继续，10 步
+./vla_network/scripts/prepare_mini_dataset.sh     # 2 个 shard，~1.5 GB（全量 4.9 TB / 1256 shard）
+./vla_network/scripts/run_train_smoke.sh          # 从零初始化，10 步
+CKPT=1 ./vla_network/scripts/run_train_smoke.sh   # 从发布权重继续，10 步
 ```
 
 数据用的是真·SynGrasp-1B 分片（`front-side-290cat-500w_lerobot/<uuid>/…`），
@@ -301,35 +308,43 @@ AttributeError: 'AssembledVLA' object has no attribute 'gradient_checkpointing_e
 * **`pred=flow_matching`**：`predict()`/`serve` 里是 `NotImplementedError`（README 也写明了）。
 * **录制响应的 goal yaw / 8 步动作** 与当前权重/配置不一致，原因归因为旧版本录制，未做进一步考古。
 * `offline_test.py` 的两处可视化问题（bbox 顺序、224→请求图缩放）没有改仓库代码，
-  而是让 `repro/compare_with_reference.py` 自行处理，保持原仓库行为不变。
+  而是让 `vla_network/tools/compare_with_reference.py` 自行处理，保持原仓库行为不变。
 
 ---
 
 ## 9. 文件清单
 
+复现相关的代码已按「脚本 / 工具」两处收进 `vla_network`，文档归档在 `docs/reproduction/`：
+
 ```text
-repro/
-├── README.md                    # 本文件
-├── setup_env.sh                 # uv sync --locked + flash-attn（处理镜像/墙的问题）
-├── prepare_assets.sh            # 下 12.6 GB checkpoint + InternLM2-1.8B
-├── prepare_mini_dataset.sh      # 下 2 个 SynGrasp-1B shard（~1.5 GB）
-├── run_server.sh                # 起模型服务
-├── run_offline_test.sh          # offline_test + 与录制响应的逐项比对
-├── run_train_smoke.sh           # 单卡 10 步训练（从零 / 从发布权重）
-├── compare_with_reference.py    # 延迟测量 + bbox/位姿/动作比对 + 出图
-└── out/
-    ├── offline_comparison.png       # offline_test.py 的原版输出（含顺序/缩放问题）
-    ├── reference_bbox_compare.png   # 缩放+顺序修正后的框对比（green=本次，red=录制）
-    ├── offline_mock.png             # mock 请求的结果
-    └── reference_report.json        # 全部数字
+vla_network/
+├── scripts/                     # 一键脚本（与 serve.py / train_vla.py 等同目录）
+│   ├── setup_env.sh                 # uv sync --locked + flash-attn（处理镜像/墙的问题）
+│   ├── prepare_assets.sh            # 下 12.6 GB checkpoint + InternLM2-1.8B
+│   ├── prepare_mini_dataset.sh      # 下 2 个 SynGrasp-1B shard（~1.5 GB）
+│   ├── run_server.sh                # 起模型服务
+│   ├── run_offline_test.sh          # offline_test + 与录制响应的逐项比对
+│   └── run_train_smoke.sh           # 单卡 10 步训练（从零 / 从发布权重）
+└── tools/                       # 分析工具
+    ├── compare_with_reference.py    # 延迟测量 + bbox/位姿/动作比对 + 出图
+    ├── visualize_inference.py       # 推理结果可视化
+    └── out/
+        ├── offline_comparison.png       # offline_test.py 的原版输出（含顺序/缩放问题）
+        ├── reference_bbox_compare.png   # 缩放+顺序修正后的框对比（green=本次，red=录制）
+        ├── offline_mock.png             # mock 请求的结果
+        └── reference_report.json        # 全部数字
+
+docs/reproduction/
+├── README.md                    # 本文件（操作手册）
+└── REPRODUCTION_REPORT.md       # 复现报告
 ```
 
 一键流程：
 
 ```bash
-./repro/setup_env.sh
-./repro/prepare_assets.sh
-PORT=6666 ./repro/run_server.sh &            # 等日志出现 "start serving"
-PORT=6666 ./repro/run_offline_test.sh
-./repro/prepare_mini_dataset.sh && ./repro/run_train_smoke.sh
+./vla_network/scripts/setup_env.sh
+./vla_network/scripts/prepare_assets.sh
+PORT=6666 ./vla_network/scripts/run_server.sh &            # 等日志出现 "start serving"
+PORT=6666 ./vla_network/scripts/run_offline_test.sh
+./vla_network/scripts/prepare_mini_dataset.sh && ./vla_network/scripts/run_train_smoke.sh
 ```
