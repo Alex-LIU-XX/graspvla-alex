@@ -257,7 +257,9 @@ High-level overview of `vla_network` file-tree:
 + `utils/` — Checkpoint, path, logging, tokenization, and LeRobot streaming helpers.
 
 Documentation (project overview, reproduction manual and report) lives in
-[`docs/`](./docs/).
+[`docs/`](./docs/). Report writing conventions (categories, dated filenames,
+front matter, required sections) and the copy-paste template are in
+[`agent_skill/report-spec/`](./agent_skill/report-spec/).
 
 ## Simulation Playground
 We provide a simulation playground for GraspVLA here: [GraspVLA-playground](https://github.com/MiYanDoris/GraspVLA-playground). This repository includes both the evaluation code used for GraspVLA in the [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) benchmark and an enhanced playground environment built on top of it. The playground provides an easy-to-use interface to evaluate GraspVLA across diverse objects, layouts, and environments.
