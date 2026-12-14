@@ -37,3 +37,6 @@ logs/
 *.pth
 *.bin
 *.ckpt
+
+# Agent skills: its own git repository (agent_skill/.git)
+agent_skill/
